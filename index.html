@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Care Tracker</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.png" type="image/png">
+    <meta name="theme-color" content="#f9f8f6">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f9f8f6;
+            --text-main: #4a4a4a;
+            --text-light: #8c8c8c;
+            --accent-color: #d4c4b7;
+            --alert-color: #c49a9a;
+            --danger-color: #b57b7b;
+            --card-bg: #ffffff;
+            --category-tag-bg: #eee9e4;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Noto Serif JP', serif;
+            font-weight: 300;
+            margin: 0;
+            padding: 3rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container { max-width: 1000px; width: 100%; }
+        header { text-align: center; margin-bottom: 3rem; }
+        h1 { font-weight: 300; font-size: 2.2rem; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+        .subtitle { color: var(--text-light); font-size: 0.95rem; letter-spacing: 0.05em; }
+
+        /* セクション見出しの追加 */
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-main);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .all-clear-msg {
+            background: #fffcfb;
+            padding: 2.5rem;
+            border-radius: 8px;
+            text-align: center;
+            color: var(--text-light);
+            margin-bottom: 3rem;
+            border: 1px dashed var(--accent-color);
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 2rem 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.02);
+            transition: all 0.6s ease;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid transparent;
+        }
+
+        /* 超過アラート（くすみピンク） */
+        .card.alert { background-color: #fffcfb; border-top-color: var(--alert-color); }
+        .card.alert .days-counter { color: var(--alert-color); }
+
+        /* 大掃除モード（テラコッタレッド） */
+        .card.big-clean { background-color: #fffafa; border-top-color: var(--danger-color); }
+        .card.big-clean .days-counter { color: var(--danger-color); }
+        .card.big-clean .category-tag { background-color: #ecdcdc; color: var(--danger-color); font-weight: 600; }
+
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .category-tag { font-size: 0.75rem; color: var(--text-main); background-color: var(--category-tag-bg); padding: 0.3rem 0.8rem; border-radius: 4px; letter-spacing: 0.05em; font-weight: 400; }
+        .badge { font-size: 0.75rem; color: var(--text-light); background: var(--bg-color); padding: 0.3rem 0.6rem; border-radius: 12px; letter-spacing: 0.05em; }
+
+        .item-title { font-size: 1.15rem; margin-bottom: 0.5rem; text-align: center; letter-spacing: 0.05em; font-weight: 400; }
+        .days-counter { font-size: 3rem; text-align: center; margin: 0.5rem 0 1.5rem 0; color: var(--text-main); transition: color 0.6s ease; display: flex; justify-content: center; align-items: baseline; }
+        .days-prefix, .days-label { font-size: 1rem; margin: 0 0.3rem; }
+
+        .info-box { background: var(--bg-color); padding: 1.2rem; border-radius: 6px; margin-bottom: 1.5rem; flex-grow: 1; }
+        .advice-title { display: block; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.5rem; letter-spacing: 0.05em; border-bottom: 1px solid var(--accent-color); padding-bottom: 0.3rem; font-weight: 600; }
+        .advice-text { font-size: 0.85rem; line-height: 1.7; color: var(--text-main); }
+        
+        .big-clean-title { display: block; font-size: 0.9rem; color: var(--danger-color); font-weight: 600; margin-bottom: 0.8rem; letter-spacing: 0.05em; }
+        .limit-text { display: block; font-size: 0.8rem; color: var(--danger-color); margin-bottom: 1rem; background: #fdf5f5; padding: 0.5rem; border-radius: 4px; }
+
+        .action-area { display: flex; flex-direction: column; gap: 0.8rem; margin-top: auto; }
+        
+        .timer-btn { background: #f0ebe6; border: none; color: var(--text-main); padding: 0.6rem; font-size: 0.8rem; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.3s; }
+        .timer-btn:hover { background: #e6dfd8; }
+        .timer-bar-wrapper { width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; display: none; margin-bottom: 0.5rem; }
+        .timer-bar { height: 100%; background: var(--alert-color); width: 100%; }
+
+        .main-btn { background: transparent; border: 1px solid var(--accent-color); color: var(--text-main); padding: 0.8rem; font-family: inherit; font-size: 0.9rem; letter-spacing: 0.05em; cursor: pointer; transition: all 0.3s ease; border-radius: 4px; width: 100%; }
+        .main-btn:hover { background: var(--accent-color); color: #fff; }
+        .main-btn.btn-big-clean { border-color: var(--danger-color); color: var(--danger-color); font-weight: 600; }
+        .main-btn.btn-big-clean:hover { background: var(--danger-color); color: #fff; }
+
+        .snooze-btn { background: none; border: none; color: var(--text-light); font-size: 0.75rem; cursor: pointer; text-decoration: underline; padding: 0; text-align: center; margin-top: 0.5rem; }
+        .snooze-btn:hover { color: var(--text-main); }
+
+        .backup-section { margin-top: 3rem; padding: 2rem; border-top: 1px solid var(--accent-color); text-align: center; }
+        .backup-section p { font-size: 0.85rem; color: var(--text-light); margin-bottom: 1rem; }
+        .backup-btn { background: #fff; border: 1px solid var(--text-light); color: var(--text-main); padding: 0.5rem 1rem; font-size: 0.8rem; border-radius: 4px; cursor: pointer; margin: 0 0.5rem; transition: background 0.3s; }
+        .backup-btn:hover { background: #f0ebe6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Room Care Tracker</h1>
+        <div class="subtitle">これだけで家は死守できる、ズボラお手入れ記録</div>
+    </header>
+
+    <div id="tracker-container"></div>
+
+    <div class="backup-section">
+        <p>機種変更やブラウザ履歴消去の前に、データをバックアップできます</p>
+        <button class="backup-btn" onclick="exportData()">データを出力（コピー）</button>
+        <button class="backup-btn" onclick="importData()">データを読み込む</button>
+    </div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(err => console.log(err));
+    }
+
+    const items = [
+        { id: 't-ih', category: '平日ついで', name: 'IHコンロ', freq: '使った時だけ', target: 1, limit: 7, advice: '調理後、トッププレートが温かいうちにアルコール除菌シートでサッと拭く。（焦げ付き防止）', bcTrigger: '茶色い焦げ付きが見えたら', bcAdvice: 'アルミホイルを丸めて、クリームクレンザーをつけて円を描くようにこする。' },
+        { id: 't-sink', category: '平日ついで', name: 'シンク・排水口', freq: '2〜3日に1回', target: 3, limit: 14, advice: '洗い物の最後にシンク内へ泡スプレーを一周。1分後に流す。', bcTrigger: 'ヌメリや臭いが気になったら', bcAdvice: 'キッチンハイターの「泡ジェット」を大量に吹きかけ、30分放置して流すだけ。' },
+        { id: 't-wash', category: '平日ついで', name: '洗面台の鏡・蛇口', freq: '毎日', target: 1, limit: 10, advice: '手を拭いた後のタオルで、鏡の跳ねと蛇口の根元を拭く。', bcTrigger: '鏡のウロコ汚れや底がベタついたら', bcAdvice: 'クエン酸スプレーを吹きかけスポンジで軽くこする。蛇口は乾拭きでピカピカに。' },
+        { id: 't-water', category: '平日ついで', name: 'ウォーターサーバー', freq: '2〜3日に1回', target: 3, limit: 30, advice: 'コップに水を注ぐついでに、給水口と受け皿をキッチンペーパーで拭く。', bcTrigger: '1ヶ月以上放置', bcAdvice: '背面のホコリを掃除機で吸い、給水口をアルコール綿棒で徹底掃除。受け皿は丸洗い。' },
+        { id: 't-bath', category: '平日ついで', name: '浴槽（お風呂）', freq: '毎日', target: 1, limit: 7, advice: 'お湯を抜いた直後、温かいうちに「こすらない洗剤」をスプレーして1分後に流す。', bcTrigger: '浴槽のザラつきを感じたら', bcAdvice: 'スポンジとお風呂用洗剤で湯垢をしっかりこすり落とす。' },
+        { id: 't-kotatsu', category: '平日ついで', name: 'こたつテーブル', freq: '毎日〜3日', target: 3, limit: 14, advice: '食後や気付いた時に、除菌シートや台ふきんでサッと拭く。', bcTrigger: 'ベタつきやホコリが目立ってきたら', bcAdvice: 'こたつ布団に掃除機をかけ、天板の裏側や脚のホコリも念入りに水拭きする。' },
+
+        { id: 'w-drain', category: '週1回・夜', name: 'お風呂の排水口', freq: '週1回', target: 7, limit: 14, advice: '溜まった髪の毛を捨てて、カビキラー等の泡スプレーをして5分放置。流すだけ。', bcTrigger: '水の流れが悪くなったら', bcAdvice: '強力なパイプクリーナーを流し込んで放置。部品はバケツでカビ取り剤つけ置き。' },
+        { id: 'w-humid', category: '週1回・夜', name: '加湿器', freq: '週1〜2回', target: 5, limit: 7, advice: '水を替える時にバケツをゆすぎ、吸気口のホコリをティッシュで取る。', bcTrigger: '水がピンク色になったり固まりがついたら', bcAdvice: 'クエン酸を溶かしたぬるま湯で1時間つけ置き洗い。パーツの隙間は古歯ブラシで。' },
+        { id: 'w-sofa', category: '週1回・夜', name: 'ソファ', freq: '週1回', target: 7, limit: 14, advice: 'コロコロ（粘着ローラー）で髪の毛やホコリを取る。', bcTrigger: 'ざらつきを感じたりニオイが気になったら', bcAdvice: '掃除機をゆっくりかけ、除菌消臭スプレー（ファブリーズ等）をたっぷりかけて乾かす。' },
+        { id: 'w-carpet', category: '週1回・夜', name: 'カーペット', freq: '週1回', target: 7, limit: 14, advice: 'コロコロ（粘着ローラー）でサッとゴミを取る。', bcTrigger: 'ホコリが絡まっていたりざらついたら', bcAdvice: '掃除機を縦横の十字方向にゆっくりかけ、毛の奥のゴミまで吸い取る。' },
+        { id: 'w-floor', category: '週1回・夜', name: 'フローリング', freq: '週1回', target: 7, limit: 14, advice: 'クイックルワイパー等で家中を一気に歩き回る。', bcTrigger: '部屋の隅にホコリが溜まっていたら', bcAdvice: '掃除機をいつもよりゆっくり丁寧にかける。フローリングはウェットシートで2度拭き。' },
+        { id: 'w-vacuum', category: '週1回・夜', name: '掃除機本体', freq: '週1回', target: 7, limit: 30, advice: 'ゴミを捨てるついでに、ヘッドの髪の毛をティッシュでつまんで取る。', bcTrigger: '吸い込みが悪くなったり排気が臭ったら', bcAdvice: 'ダストカップを丸洗いし、ヘッドの回転ブラシに絡まった糸クズ等をハサミで切る。' },
+        { id: 'w-mw', category: '週1回・夜', name: '電子レンジ庫内', freq: '週1回', target: 7, limit: 30, advice: '温めた直後、水蒸気があるうちにキッチンペーパーでサッと拭き取る。', bcTrigger: '飛び散った汚れがカピカピに固まっていたら', bcAdvice: '耐熱容器に水と重曹を入れて5分加熱し15分蒸らす。そのお湯で全体を拭き上げる。' },
+        { id: 'w-washm', category: '週1回・夜', name: '洗濯機', freq: '週1回', target: 7, limit: 30, advice: '洗濯後、糸くずフィルターのゴミを捨てる。投入口周りをサッと拭く。', bcTrigger: '嫌なニオイや黒いワカメ状の汚れが見えたら', bcAdvice: '薬局の洗濯槽クリーナーを入れて「槽洗浄コース」を押す。柔軟剤パーツは水洗い。' },
+        { id: 'w-toilet', category: '週1回・夜', name: 'トイレ空間', freq: '週1回', target: 7, limit: 14, advice: 'お掃除シート1枚で「便座裏→フチ→便器外側」をサッと拭いて流す。', bcTrigger: 'フチ裏に黒ずみやピンク汚れが見えたら', bcAdvice: 'トイレ用洗剤を回しかけてペーパーで湿布し、5分後にブラシでこする。' },
+        { id: 'w-tfloor', category: '週1回・夜', name: 'トイレ床', freq: '週1回', target: 7, limit: 21, advice: 'トイレのついでに、床用お掃除シートで奥から手前へサッと拭く。', bcTrigger: 'ホコリやニオイが気になってきたら', bcAdvice: '便器と床の隙間汚れを綿棒で掻き出し、全体をアルコールやクエン酸水で徹底除菌。' },
+        { id: 'w-tv', category: '週1回・夜', name: 'テレビ画面', freq: '週1回', target: 7, limit: 21, advice: '画面のホコリをハンディモップや乾いたマイクロファイバークロスで撫でる。', bcTrigger: '指紋や手垢が目立ってきたら', bcAdvice: '液晶用クリーナーで優しく汚れを拭き取り、乾拭きで仕上げる。' },
+        { id: 'w-tvstand', category: '週1回・夜', name: 'テレビ台', freq: '週1回', target: 7, limit: 21, advice: 'ハンディモップでテレビ周りのホコリをサッとなぞる。', bcTrigger: '裏側にホコリの塊が見えたら', bcAdvice: 'テレビを少しずらし、裏側のケーブルに絡まったホコリを掃除機で吸い取る。' },
+        { id: 'w-dresser', category: '週1回・夜', name: 'ドレッサー', freq: '週1回', target: 7, limit: 21, advice: '使った後、落ちた髪の毛をティッシュで集めて捨て、鏡をサッと拭く。', bcTrigger: '化粧品の粉や液ダレが目立ってきたら', bcAdvice: 'メイク道具を全てどかし、天板をアルコールシートで念入りに拭き取る。' },
+        { id: 'w-mirror', category: '週1回・夜', name: '姿見', freq: '週1〜2回', target: 14, limit: 30, advice: '気付いた時に乾いたクロスでホコリをサッと払う。', bcTrigger: '手垢や飛び散り汚れで曇ってきたら', bcAdvice: 'ガラス用洗剤を使い、汚れをピカピカに磨き上げる。' },
+
+        { id: 'm-bed', category: '2週〜1ヶ月', name: 'ベッド', freq: '2週間', target: 14, limit: 30, advice: '掛け布団をめくって湿気を飛ばし、コロコロをかける。', bcTrigger: '1ヶ月以上放置したら', bcAdvice: 'マットレスに掃除機をかけ、可能なら壁に立てかけて底面の風通しを良くする。' },
+        { id: 'm-futon', category: '2週〜1ヶ月', name: '布団', freq: '2週間', target: 14, limit: 30, advice: '天気の良い日に窓越しに日光を当てるか、布団乾燥機をサッとセットする。', bcTrigger: '1ヶ月以上干していない・洗っていない', bcAdvice: 'カバーを全て洗濯し、布団クリーナー（または掃除機）でダニやホコリを徹底的に吸う。' },
+        { id: 'm-bath', category: '2週〜1ヶ月', name: 'お風呂のゴムパッキン', freq: '1ヶ月', target: 30, limit: 60, advice: '水気を拭いて、カビ取り剤を塗って放置。', bcTrigger: '黒ずみが点々と見えたら', bcAdvice: 'ジェルタイプのカビ取り剤を塗り、上からラップで密閉して数時間放置。' },
+        { id: 'm-shelf', category: '2週〜1ヶ月', name: '飾り棚・本棚', freq: '2週〜1ヶ月', target: 14, limit: 30, advice: 'ハンディモップで棚の上のホコリをサッとなぞるだけ。', bcTrigger: '指でなぞると跡がつくホコリが積もったら', bcAdvice: 'ウェットシートでホコリを拭き取った後、柔軟剤を少し混ぜた水で拭いて静電気防止。' },
+        { id: 'm-light', category: '2週〜1ヶ月', name: 'スタンドライト', freq: '2週〜1ヶ月', target: 14, limit: 30, advice: 'カサの部分のホコリをモップでひとなで。', bcTrigger: '指でなぞると跡がつくホコリが積もったら', bcAdvice: 'ウェットシートでホコリを拭き取った後、柔軟剤を少し混ぜた水で拭いて静電気防止。' },
+        { id: 'm-vblind', category: '2週〜1ヶ月', name: '縦型ブラインド', freq: '1〜2ヶ月', target: 30, limit: 90, advice: '一番上から下までハンディモップを滑らせる。（1枚ずつ丁寧にやらない）', bcTrigger: 'ホコリが層になったら', bcAdvice: '軍手をはめて指をブラシ代わりになぞる。少し湿らせるとホコリが舞わない。' },
+        { id: 'm-rscreen', category: '2週〜1ヶ月', name: 'ロールスクリーン', freq: '1〜2ヶ月', target: 30, limit: 90, advice: 'ハンディモップやコロコロ（弱粘着）で表面のホコリをサッと取るだけ。', bcTrigger: '全体的な黒ずみやシミができたら', bcAdvice: '洗えるタイプは浴槽で踏み洗い。洗えないタイプは中性洗剤を含ませた布でトントン拭く。' },
+        { id: 'm-ac', category: '2週〜1ヶ月', name: 'エアコン吸気口', freq: '1ヶ月', target: 30, limit: 60, advice: '掃除機をかけるついでに、エアコンの上部を吸う。', bcTrigger: '吹き出し口に黒い点々が見えたら', bcAdvice: 'フィルターを水洗い。吹き出し口はアルコールシートを巻きつけた割り箸で掃除。' },
+        { id: 'm-fridge', category: '2週〜1ヶ月', name: '冷蔵庫', freq: '1ヶ月', target: 30, limit: 60, advice: 'ドアの取っ手をアルコールで拭き、上部はモップで1撫で。', bcTrigger: '庫内の液ダレや汚れが固まっていたら', bcAdvice: '庫内のパーツを外して水洗い。中はアルコールでくまなく拭き上げる。' },
+        { id: 'm-closet', category: '2週〜1ヶ月', name: 'クローゼット', freq: '1ヶ月', target: 30, limit: 60, advice: '服を選ぶついでに、足元をコロコロする。', bcTrigger: '四隅にホコリが溜まってきたら', bcAdvice: '隅のホコリを掃除機で吸い、扉のレールを古歯ブラシで掻き出して吸う。' },
+
+        { id: 's-window', category: 'たまにやる', name: '窓サッシ', freq: '1〜2ヶ月', target: 30, limit: 90, advice: '古歯ブラシで砂やホコリを端に寄せ、掃除機で吸い取る。', bcTrigger: '泥が固まって動きが悪くなったら', bcAdvice: 'ペットボトルで少量の水を流しながらブラシでこすり、雑巾で泥水を拭き取る。' },
+        { id: 's-entrance', category: 'たまにやる', name: '玄関', freq: '1〜2ヶ月', target: 30, limit: 90, advice: 'ほうきで目立つ砂ぼこりをサッと外に掃き出すだけ。', bcTrigger: '靴の泥汚れがこびりついていたら', bcAdvice: '濡らしてちぎった新聞紙を撒いて掃き出し、土埃をスッキリ落とす。' },
+        { id: 's-shoes', category: 'たまにやる', name: '靴箱', freq: '2ヶ月', target: 60, limit: 120, advice: '棚板に敷いているチラシやシートを新しいものに交換する。', bcTrigger: 'ニオイがこもったり砂が落ちていたら', bcAdvice: '靴を全て出し、棚板をセスキ水で拭いて泥やニオイをリセットし、しっかり換気する。' },
+        { id: 's-wall', category: 'たまにやる', name: '壁', freq: '2ヶ月', target: 60, limit: 120, advice: 'ドライシートで、ホコリが付きやすい壁の下半分を撫でる。', bcTrigger: 'スイッチ周りの手垢が気になったら', bcAdvice: '中性洗剤を含ませた布で手垢部分をトントン叩き拭きする。' },
+        { id: 's-ceil', category: 'たまにやる', name: '天井', freq: '半年', target: 180, limit: 360, advice: 'フロアワイパーでホコリやクモの巣がないかサッと撫でる。', bcTrigger: '長期間掃除しておらず全体がくすんだら', bcAdvice: '固く絞った雑巾をワイパーに付け、全体を水拭きして見えない汚れを落とす。' }
+    ];
+
+    const container = document.getElementById('tracker-container');
+
+    // 1つのカードのHTMLを生成する関数
+    function createCardHTML(item) {
+        let displayNumber = '', prefix = '', suffix = '日', alertClass = '';
+
+        if (item.daysRemaining > 0) {
+            prefix = 'あと'; displayNumber = item.daysRemaining;
+        } else if (item.daysRemaining === 0) {
+            prefix = '今日が'; displayNumber = '目安'; suffix = ''; alertClass = 'alert';
+        } else {
+            prefix = '超過'; displayNumber = Math.abs(item.daysRemaining); alertClass = 'alert';
+        }
+
+        if (item.isBigClean) alertClass = 'big-clean';
+
+        const card = document.createElement('div');
+        card.className = `card ${alertClass}`;
+        
+        let infoBoxHTML = item.isBigClean 
+            ? `<div class="info-box"><span class="big-clean-title">🚨 大掃除モード発動中</span><span class="limit-text">限界サイン：${item.bcTrigger}</span><span class="advice-title">リセット術</span><span class="advice-text">${item.bcAdvice}</span></div>`
+            : `<div class="info-box"><span class="advice-title">ズボラお手入れ</span><span class="advice-text">${item.advice}</span></div>`;
+
+        const btnClass = item.isBigClean ? 'btn-big-clean' : '';
+        const btnText = item.isBigClean ? 'リセット完了！' : 'お手入れ完了';
+
+        const snoozeHTML = (item.daysRemaining <= 0) 
+            ? `<button class="snooze-btn" onclick="snooze('${item.id}')">今日はムリ（1日スキップ）</button>` 
+            : '';
+
+        card.innerHTML = `
+            <div class="card-header">
+                <span class="category-tag">${item.category}</span>
+                <span class="badge">目安: ${item.freq}</span>
+            </div>
+            <div class="item-title">${item.name}</div>
+            <div class="days-counter">
+                <span class="days-prefix">${prefix}</span>${displayNumber}<span class="days-label">${suffix}</span>
+            </div>
+            ${infoBoxHTML}
+            <div class="action-area">
+                <button class="timer-btn" onclick="startTimer(this)">⏱ 1分だけやってみる</button>
+                <div class="timer-bar-wrapper"><div class="timer-bar"></div></div>
+                <button class="main-btn ${btnClass}" onclick="resetCounter('${item.id}', event)">${btnText}</button>
+                ${snoozeHTML}
+            </div>
+        `;
+        return card;
+    }
+
+    function render() {
+        container.innerHTML = '';
+        const todayObj = new Date();
+        todayObj.setHours(0, 0, 0, 0);
+        const today = todayObj.getTime();
+
+        const processedItems = items.map(item => {
+            const lastCleanedStr = localStorage.getItem(`care_${item.id}`);
+            let lastCleaned = lastCleanedStr ? parseInt(lastCleanedStr, 10) : today;
+            // 初回アクセス時はデフォルトで今日をセット（すべて「今後の予定」に入ります）
+            if (!lastCleanedStr) localStorage.setItem(`care_${item.id}`, lastCleaned);
+
+            const targetTime = lastCleaned + (item.target * 24 * 60 * 60 * 1000);
+            const daysRemaining = Math.round((targetTime - today) / (1000 * 60 * 60 * 24));
+            const daysPassed = Math.round((today - lastCleaned) / (1000 * 60 * 60 * 24));
+            const isBigClean = daysPassed >= item.limit;
+
+            return { ...item, daysRemaining, isBigClean };
+        });
+
+        // 期限別（今日やること / 今後の予定）に配列を分ける
+        const todayItems = processedItems.filter(item => item.daysRemaining <= 0);
+        const upcomingItems = processedItems.filter(item => item.daysRemaining > 0);
+
+        // それぞれ残り日数が少ない順（急ぎ順）に並び替え
+        todayItems.sort((a, b) => a.daysRemaining - b.daysRemaining);
+        upcomingItems.sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+        // --- 「今日やること」セクションの描画 ---
+        if (todayItems.length > 0) {
+            container.innerHTML += `<h2 class="section-title">🚨 今日やること（${todayItems.length}件）</h2>`;
+            const todayGrid = document.createElement('div');
+            todayGrid.className = 'grid';
+            todayItems.forEach(item => todayGrid.appendChild(createCardHTML(item)));
+            container.appendChild(todayGrid);
+        } else {
+            // 今日やることが無い場合のハッピーなメッセージ
+            container.innerHTML += `<h2 class="section-title">✨ 今日やること</h2>
+                                    <div class="all-clear-msg">現在、急ぎのお手入れはありません。<br>お部屋は綺麗に保たれています！</div>`;
+        }
+
+        // --- 「今後の予定」セクションの描画 ---
+        if (upcomingItems.length > 0) {
+            container.innerHTML += `<h2 class="section-title" style="margin-top: 1rem;">🌱 今後の予定</h2>`;
+            const upcomingGrid = document.createElement('div');
+            upcomingGrid.className = 'grid';
+            upcomingItems.forEach(item => upcomingGrid.appendChild(createCardHTML(item)));
+            container.appendChild(upcomingGrid);
+        }
+    }
+
+    function shootConfetti(x, y) {
+        const colors = ['#d4c4b7', '#c49a9a', '#eee9e4', '#b57b7b'];
+        for(let i=0; i<30; i++) {
+            const el = document.createElement('div');
+            el.style.position = 'fixed';
+            el.style.left = x + 'px'; el.style.top = y + 'px';
+            el.style.width = '8px'; el.style.height = '8px';
+            el.style.borderRadius = '50%';
+            el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            el.style.pointerEvents = 'none'; el.style.zIndex = '9999';
+            document.body.appendChild(el);
+            
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 50 + Math.random() * 100;
+            const tx = Math.cos(angle) * velocity;
+            const ty = Math.sin(angle) * velocity - 50;
+            
+            el.animate([
+                { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+            ], { duration: 800 + Math.random() * 400, easing: 'cubic-bezier(0,0,0.2,1)' });
+            setTimeout(() => el.remove(), 1200);
+        }
+    }
+
+    window.resetCounter = function(id, event) {
+        shootConfetti(event.clientX, event.clientY);
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        localStorage.setItem(`care_${id}`, now.getTime());
+        // 紙吹雪を見せるために0.6秒遅らせて画面を再描画（ここでリストの下へ移動します）
+        setTimeout(render, 600);
+    };
+
+    window.snooze = function(id) {
+        const current = parseInt(localStorage.getItem(`care_${id}`), 10);
+        localStorage.setItem(`care_${id}`, current + (24 * 60 * 60 * 1000));
+        render();
+    };
+
+    window.startTimer = function(btn) {
+        const wrapper = btn.nextElementSibling;
+        const bar = wrapper.querySelector('.timer-bar');
+        btn.style.display = 'none';
+        wrapper.style.display = 'block';
+        
+        bar.style.transition = 'none';
+        bar.style.width = '100%';
+        void bar.offsetWidth; 
+        bar.style.transition = 'width 60s linear';
+        bar.style.width = '0%';
+        
+        setTimeout(() => {
+            btn.style.display = 'flex';
+            wrapper.style.display = 'none';
+            btn.innerText = '✨ 1分経過！お疲れ様でした！';
+        }, 60000);
+    };
+
+    window.exportData = function() {
+        const data = {};
+        for(let i=0; i<localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if(key.startsWith('care_')) data[key] = localStorage.getItem(key);
+        }
+        navigator.clipboard.writeText(JSON.stringify(data))
+            .then(() => alert('バックアップデータをコピーしました！\nスマホのメモ帳等に貼り付けて保存してください。'))
+            .catch(() => alert('コピーに失敗しました。'));
+    };
+
+    window.importData = function() {
+        const str = prompt('保存しておいたデータ（文字列）を貼り付けてください:');
+        if(!str) return;
+        try {
+            const data = JSON.parse(str);
+            for(let key in data) {
+                if(key.startsWith('care_')) localStorage.setItem(key, data[key]);
+            }
+            alert('データを復元しました！');
+            render();
+        } catch(e) {
+            alert('データが正しくありません。');
+        }
+    };
+
+    render();
+</script>
+
+</body>
+</html>
